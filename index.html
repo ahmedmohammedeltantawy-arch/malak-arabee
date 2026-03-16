@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"> 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>قلعة ملاك للتهجئة 🏰</title>
+    <style>
+        :root {
+            --primary: #ff69b4; 
+            --accent: #9b59b6;  
+            --bg-color: #fff0f5; 
+            --card-bg: #ffffff;
+            --text: #555;
+            --success: #2ecc71;
+            --error: #ff4757;
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main); background-color: var(--bg-color);
+            background-image: radial-gradient(#ffb6c1 20%, transparent 20%), radial-gradient(#dda0dd 20%, transparent 20%);
+            background-size: 30px 30px; background-position: 0 0, 15px 15px; color: var(--text);
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 10px; box-sizing: border-box;
+        }
+
+        .container {
+            background: var(--card-bg); padding: 2rem; border-radius: 30px; box-shadow: 0 10px 25px rgba(255, 105, 180, 0.4);
+            width: 100%; max-width: 600px; text-align: center; border: 6px solid white; overflow-y: auto; max-height: 95vh;
+        }
+
+        h1 { color: var(--primary); font-size: 2.2rem; text-shadow: 2px 2px 0px #ffe4e1; margin-bottom: 5px; }
+        .crown { font-size: 3rem; display: block; margin-bottom: -10px; }
+
+        .progress-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 20px 0; direction: ltr; }
+        .prog-circle { width: 15px; height: 15px; background: #eee; border-radius: 50%; border: 2px solid white; transition: 0.3s; }
+        .prog-circle.active { background: #ffeb3b; transform: scale(1.5); border-color: var(--accent); }
+        .prog-circle.correct { background: var(--success); }
+        .prog-circle.wrong { background: var(--error); }
+
+        input[type="text"] {
+            width: 100%; max-width: 350px; padding: 15px; font-size: 2rem; margin: 10px auto;
+            border: 4px solid #ffb6c1; border-radius: 20px; text-align: center; outline: none;
+            color: var(--accent); background: #fffafa; direction: rtl; transition: 0.3s;
+        }
+        input[type="text"]:focus { border-color: var(--primary); background: #fff; transform: scale(1.02); }
+
+        .btn {
+            background: linear-gradient(to bottom, #ff85c0, #ff69b4); color: white; border: none;
+            padding: 15px 20px; font-size: 1.2rem; border-radius: 50px; cursor: pointer;
+            margin-top: 10px; font-weight: bold; box-shadow: 0 5px 0 #d63384; width: 100%; max-width: 280px;
+        }
+        .btn:active { transform: translateY(2px); box-shadow: 0 0 0 #d63384; }
+        .btn-practice { background: linear-gradient(to bottom, #a29bfe, #6c5ce7); box-shadow: 0 5px 0 #4834d4; }
+        .btn-retry { background: linear-gradient(to bottom, #ff6b6b, #ee5253); box-shadow: 0 5px 0 #c0392b; }
+
+        .btn-listen {
+            background: linear-gradient(to bottom, #a29bfe, #6c5ce7); box-shadow: 0 4px 0 #4834d4;
+            width: 70px; height: 70px; border-radius: 50%; display: inline-flex; align-items: center;
+            justify-content: center; font-size: 2rem; cursor: pointer; border: none; color: white; margin: 10px auto;
+        }
+
+        select { padding: 12px; font-size: 1.1rem; border-radius: 15px; border: 3px solid #ffb6c1; margin: 10px 0; width: 100%; max-width: 300px; color: var(--accent); cursor: pointer; }
+
+        #feedback-area { min-height: 40px; margin: 10px 0; font-size: 1.4rem; font-weight: bold; color: var(--primary); }
+        #mode-indicator { background: var(--accent); color: white; padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; }
+        #target-word-display { font-size: 3.5rem; color: var(--primary); font-weight: bold; margin: 10px 0; }
+        .hidden { display: none !important; }
+        
+        .result-list { list-style: none; padding: 0; text-align: right; max-height: 200px; overflow-y: auto; border: 2px dashed #ffb6c1; border-radius: 15px; background: #fffcfc; }
+        .result-item { padding: 10px; border-bottom: 1px dashed #eee; display: flex; justify-content: space-between; font-size:1.2rem;}
+
+        /* VIRTUAL KEYBOARD */
+        #keyboard-container { background: #f4f4f9; padding: 15px 5px; border-radius: 15px; margin-top: 15px; border: 2px solid #ddd; direction: ltr; }
+        .kb-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px; }
+        .kb-key { background: white; border: 1px solid #ccc; border-radius: 6px; padding: 10px 0; font-size: 1.2rem; font-weight: bold; color: #333; cursor: pointer; box-shadow: 0 2px 0 #ccc; flex-grow: 1; max-width: 40px; display: flex; justify-content: center; align-items: center; }
+        .kb-key:active { transform: translateY(2px); box-shadow: 0 0 0 #ccc; background: #e0e0e0;}
+        .kb-special { font-size: 1rem; min-width: 60px; max-width: none; background: #e2e8f0; }
+        .btn-toggle-kb { background: transparent; color: #999; border: 2px dashed #ccc; padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; cursor: pointer; margin-bottom: 10px;}
+
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .pop { animation: pop 0.3s ease; }
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } 100% { transform: translateX(0); } }
+        .shake { animation: shake 0.3s ease; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen">
+        <span class="crown">👑</span>
+        <h1>قلعة ملاك للتهجئة</h1>
+        <p>هل أنتِ مستعدة لتكوني نجمة؟ 🌟</p>
+        
+        <label style="color:var(--accent); font-weight:bold; display:block; margin-top:15px;">اختاري المستوى:</label>
+        <select id="grade-select">
+            <option value="2">🌸 الصف الثاني (مستوى ملاك)</option>
+            <option value="3">🦄 الصف الثالث</option>
+            <option value="4">🦋 الصف الرابع</option>
+            <option value="5">👑 الصف الخامس</option>
+        </select>
+        
+        <label style="color:var(--accent); font-weight:bold; display:block; margin-top:10px;">كم عدد الكلمات؟</label>
+        <select id="count-select">
+            <option value="10">١٠ كلمات (سريع) ⚡</option>
+            <option value="15" selected>١٥ كلمة (عادي) 🌸</option>
+            <option value="25">٢٥ كلمة (نجمة) 🌟</option>
+            <option value="50">٥٠ كلمة (ملكة) 👑</option>
+        </select>
+        
+        <div style="display:flex; flex-direction:column; align-items:center; margin-top: 15px;">
+            <button class="btn btn-practice" onclick="startGame('practice')">📝 وضع التدريب (تعلم)</button>
+            <button class="btn" onclick="startGame('test')">🎮 وضع اللعب (اختبار)</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div id="mode-label" class="hidden"><span id="mode-indicator">🦄 وضع التدريب (٣ مرات)</span></div>
+        <div style="display:flex; justify-content:space-between; color: var(--accent); font-weight:bold; font-size:1.1rem;">
+            <span>الكلمة <span id="current-count">1</span></span>
+            <span>✨ النقاط: <span id="score-display">0</span></span>
+        </div>
+        
+        <div id="progress-grid" class="progress-grid"></div>
+        <div id="target-word-display" class="hidden">الكلمة</div>
+        <div id="feedback-area"></div>
+
+        <button class="btn-listen" onclick="speakCurrentWord()">🔊</button>
+        
+        <input type="text" id="user-input" placeholder="اكتبي هنا..." autocomplete="off">
+        
+        <button class="btn-toggle-kb" onclick="toggleKeyboard()">⌨️ إظهار/إخفاء لوحة المفاتيح</button>
+        
+        <div id="keyboard-container" class="hidden">
+            <div class="kb-row">
+                <button class="kb-key" onclick="typeChar('ض')">ض</button><button class="kb-key" onclick="typeChar('ص')">ص</button>
+                <button class="kb-key" onclick="typeChar('ث')">ث</button><button class="kb-key" onclick="typeChar('ق')">ق</button>
+                <button class="kb-key" onclick="typeChar('ف')">ف</button><button class="kb-key" onclick="typeChar('غ')">غ</button>
+                <button class="kb-key" onclick="typeChar('ع')">ع</button><button class="kb-key" onclick="typeChar('ه')">ه</button>
+                <button class="kb-key" onclick="typeChar('خ')">خ</button><button class="kb-key" onclick="typeChar('ح')">ح</button>
+                <button class="kb-key" onclick="typeChar('ج')">ج</button><button class="kb-key" onclick="typeChar('د')">د</button>
+            </div>
+            <div class="kb-row">
+                <button class="kb-key" onclick="typeChar('ش')">ش</button><button class="kb-key" onclick="typeChar('س')">س</button>
+                <button class="kb-key" onclick="typeChar('ي')">ي</button><button class="kb-key" onclick="typeChar('ب')">ب</button>
+                <button class="kb-key" onclick="typeChar('ل')">ل</button><button class="kb-key" onclick="typeChar('ا')">ا</button>
+                <button class="kb-key" onclick="typeChar('ت')">ت</button><button class="kb-key" onclick="typeChar('ن')">ن</button>
+                <button class="kb-key" onclick="typeChar('م')">م</button><button class="kb-key" onclick="typeChar('ك')">ك</button>
+                <button class="kb-key" onclick="typeChar('ط')">ط</button>
+            </div>
+            <div class="kb-row">
+                <button class="kb-key" onclick="typeChar('ئ')">ئ</button><button class="kb-key" onclick="typeChar('ء')">ء</button>
+                <button class="kb-key" onclick="typeChar('ؤ')">ؤ</button><button class="kb-key" onclick="typeChar('ر')">ر</button>
+                <button class="kb-key" onclick="typeChar('ى')">ى</button><button class="kb-key" onclick="typeChar('ة')">ة</button>
+                <button class="kb-key" onclick="typeChar('و')">و</button><button class="kb-key" onclick="typeChar('ز')">ز</button>
+                <button class="kb-key" onclick="typeChar('ظ')">ظ</button><button class="kb-key" onclick="typeChar('أ')">أ</button>
+                <button class="kb-key" onclick="typeChar('إ')">إ</button><button class="kb-key" onclick="typeChar('ذ')">ذ</button>
+            </div>
+            <div class="kb-row">
+                <button class="kb-key kb-special" onclick="typeChar('space')">مسافة</button>
+                <button class="kb-key kb-special" style="background:#ffb6c1;" onclick="typeChar('backspace')">⌫ مسح</button>
+            </div>
+        </div>
+
+        <button class="btn" onclick="submitWord()">تأكيد الإجابة ✨</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <span class="crown">🎉</span><h1 style="font-size: 2.5rem;">عمل رائع!</h1>
+        <div style="font-size: 1.5rem; margin-bottom: 20px; color: var(--accent);">
+            النتيجة: <strong id="final-score" style="color:var(--primary); font-size:2rem;">0</strong>
+        </div>
+        
+        <div id="perfect-message" class="hidden" style="color: var(--success); font-weight:bold;">🌟 علامة كاملة! أنتِ ملكة! 🌟</div>
+        
+        <div id="mistake-area" class="hidden">
+            <button class="btn btn-retry" onclick="startDrillMode()">🦄 تدرب على الأخطاء</button>
+            <p style="margin-top:20px;">كلمات للتدريب:</p>
+            <ul id="mistake-list" class="result-list"></ul>
+        </div>
+        
+        <button class="btn" onclick="resetGame()" style="margin-top:20px; background:#aaa; box-shadow:none;">القائمة الرئيسية</button>
+    </div>
+</div>
+
+<script>
+    const WORD_DATA = [
+        {w:"الله",g:2},{w:"الرَّحْمَن",g:2},{w:"الرَّحِيم",g:2},{w:"الْمَلِك",g:2},{w:"الْقُدُّوس",g:2},{w:"السَّلَام",g:2},{w:"الْمُؤْمِن",g:2},{w:"الْمُهَيْمِن",g:2},{w:"الْعَزِيز",g:2},{w:"الْجَبَّار",g:2},{w:"الْمُتَكَبِّر",g:2},{w:"الْخَالِق",g:2},{w:"الْبَارِئ",g:2},{w:"الْمُصَوِّر",g:2},{w:"الْغَفَّار",g:2},{w:"الْخَافِض",g:2},{w:"الرَّافِع",g:2},{w:"الْمُعِزّ",g:2},{w:"الْمُذِلّ",g:2},{w:"السَّمِيع",g:2},{w:"الْبَصِير",g:2},{w:"الْحَكَم",g:2},{w:"الْعَدْل",g:2},{w:"اللَّطِيف",g:2},{w:"الْخَبِير",g:2},{w:"الْحَلِيم",g:2},{w:"الْعَظِيم",g:2},{w:"الْغَفُور",g:2},{w:"الشَّكُور",g:2},{w:"الْعَلِيّ",g:2},{w:"الْمُجِيب",g:2},{w:"الْوَاسِع",g:2},{w:"الْحَكِيم",g:2},{w:"الْوَدُود",g:2},{w:"الْمَجِيد",g:2},{w:"الْبَاعِث",g:2},{w:"الشَّهِيد",g:2},{w:"الْحَقّ",g:2},{w:"الْوَكِيل",g:2},{w:"الْقَوِيّ",g:2},{w:"الْمَتِين",g:2},{w:"الْوَلِيّ",g:2},{w:"الْحَمِيد",g:2},{w:"الْمُحْصِي",g:2},{w:"الْمُبْدِئ",g:2},{w:"الْوَاحِد",g:2},{w:"الْأَحَد",g:2},{w:"الصَّمَد",g:2},{w:"الْقَادِر",g:2},{w:"الْمُقْتَدِر",g:2},{w:"الْمُقَدِّم",g:2},{w:"الْمُؤَخِّر",g:2},{w:"الْأَوَّل",g:2},{w:"الْآخِر",g:2},{w:"الظَّاهِر",g:2},{w:"الْبَاطِن",g:2},{w:"الْوَالِي",g:2},{w:"الْمُتَعَالِي",g:2},{w:"الْبَرّ",g:2},{w:"التَّوَّاب",g:2},{w:"الْغَنِيّ",g:2},{w:"الْمُغْنِي",g:2},{w:"الْمَانِع",g:2},{w:"الضَّارّ",g:2},{w:"النَّافِع",g:2},{w:"النُّور",g:2},{w:"الْهَادِي",g:2},{w:"الْبَدِيع",g:2},{w:"الْبَاقِي",g:2},{w:"سُبْحَانَ",g:2},{w:"نُورٌ",g:2},{w:"الْأَعْلَى",g:2},{w:"الْمُنتَقِم",g:2},{w:"الْعَفُوّ",g:2},{w:"الرَّؤُوف",g:2},{w:"الْمُقْسِط",g:2},{w:"الْجَامِع",g:2},{w:"الْوَارِث",g:2},{w:"الرَّشِيد",g:2},
+        {w:"رَابِعُهُمْ",g:3},{w:"شَغَلَتْنَا",g:3},{w:"رَزَقَكُمْ",g:3},{w:"قَاعِدًا",g:3},{w:"صَادِقِينَ",g:3},{w:"رَضِيتُمْ",g:3},{w:"زَاغَتْ",g:3},{w:"سَيَكْفُرُونَ",g:3},{w:"ضَعِيفًا",g:3},{w:"فُرُوجُهُمْ",g:3},{w:"زِينَتَكُمْ",g:3},{w:"زَقُّومٍ",g:3},{w:"بِبَاسِطٍ",g:3},{w:"بَأْسَكُم",g:3},{w:"شَرْقِيَّةٍ",g:3},{w:"تَدَايَنتُمْ",g:3},{w:"بِالْغَدَاةِ",g:3},{w:"بِالنَّاصِيَةِ",g:3},{w:"سَتَمْتَعُهُمْ",g:3},{w:"بَدَّلْنَاهُمْ",g:3},{w:"ضِعْفَيْنِ",g:3},{w:"شَأْنِهِمْ",g:3},{w:"بَعَثْنَاكُمْ",g:3},{w:"بُعُولَتُهُنَّ",g:3},{w:"بِغَائِبِينَ",g:3},{w:"بِقَمِيصِي",g:3},{w:"مَأْمُونٍ",g:3},{w:"يَأْتُوكُم",g:3},{w:"شَهَادَاتٍ",g:3},{w:"تَخَافُونَهُمْ",g:3},{w:"تُخَالِطُوهُمْ",g:3},{w:"سَرَابِيلُهُم",g:3},{w:"جَهْرَةً",g:3},{w:"جَهَّزَهُم",g:3},{w:"تَذُودَانِ",g:3},{w:"تَرَبَّصُونَ",g:3},{w:"تَرْكَبُونَ",g:3},{w:"مَائِدَةً",g:3},{w:"تَضْحَكُونَ",g:3},{w:"تَغُرَّنَّكُم",g:3},{w:"سَيَجْزِيهِم",g:3},{w:"ثَمُودَن",g:3},{w:"كَيْدَكُنَّ",g:3},{w:"الْوَصِيدِ",g:3},{w:"مُّتْعِنَاهُمْ",g:3},{w:"طَيِّبَاتٍ",g:3},
+        {w:"سَابِقُونَ",g:4},{w:"رَاسِيَاتٍ",g:4},{w:"صَبَبْنَا",g:4},{w:"سَادَتَنَا",g:4},{w:"غَاشِيَةٌ",g:4},{w:"زَاهِقٌ",g:4},{w:"زِدْنَاهُمْ",g:4},{w:"فَأَكْثَرَتْ",g:4},{w:"غَائِبِينَ",g:4},{w:"فَاكِهُونَ",g:4},{w:"فَالِقُ",g:4},{w:"غِسْلِينٍ",g:4},{w:"فَاسِقًا",g:4},{w:"فَتَعَالَيْنَ",g:4},{w:"شُيُوخًا",g:4},{w:"رَحِمْنَاهُمْ",g:4},{w:"فَأَنجَيْنَاكُمْ",g:4},{w:"جَادَلُوكَ",g:4},{w:"جَاهَدَاكَ",g:4},{w:"جِبَاهُهُمْ",g:4},{w:"قِطَعُن",g:4},{w:"شُكُورًا",g:4},{w:"ظُهُورُهُمَا",g:4},{w:"صُدُورُهُم",g:4},{w:"فَاتَّكُم",g:4},{w:"تَخْلُفُونَهُ",g:4},{w:"تُرْهِقُهُمْ",g:4},{w:"تَسْتَمِعُونَ",g:4},{w:"صَلَوَاتِهِم",g:4},{w:"كَارِهُونَ",g:4},{w:"فُجُورَهَا",g:4},{w:"جَبَّارِينَ",g:4},{w:"جَذْوَةٍ",g:4},{w:"عَرْشِهَا",g:4},{w:"سُكَارَى",g:4},{w:"سُطِحَتْ",g:4},{w:"سَتُغْلَبُونَ",g:4},{w:"شَاطِئ",g:4},{w:"سَيَهْدِين",g:4},
+        {w:"تَنَاجَيْتُمْ",g:5},{w:"تَنْتَصِرَانِ",g:5},{w:"ثُبُوتَهَا",g:5},{w:"ثِيَابَهُنَّ",g:5},{w:"جَادَلْتَنَا",g:5},{w:"جُنُوبِكُمْ",g:5},{w:"جُيُوبِهِنَّ",g:5},{w:"حَاجَجْتُمْ",g:5},{w:"سَتَذْكُرُونَهُنَّ",g:5},{w:"حَرَّمَهُمَا",g:5},{w:"حَمَلْنَاكُمْ",g:5},{w:"حَمْلَهُنَّ",g:5},{w:"حِيتَانُهُمْ",g:5},{w:"حِينَئِذٍ",g:5},{w:"فَأَخْلَفْتُكُمْ",g:5},{w:"خَائِبِينَ",g:5},{w:"خَادِعُهُمْ",g:5},{w:"خَاشِعُونَ",g:5},{w:"خَاطَبَهُمُ",g:5},{w:"بِشَهَادَاتِهِمْ",g:5},{w:"خَزَنَتُهَا",g:5},{w:"خَصَاصَة",g:5},{w:"التَّكَاثُرُ",g:5},{w:"الْمُقْتَسِمِينَ",g:5},{w:"الْمُهْلِكِينَ",g:5},{w:"امْرَأَتَيْنِ",g:5},{w:"بِأَرْجُلِهِنَّ",g:5},{w:"بِأَسْمَائِهِمْ",g:5},{w:"بَأْسُنَا",g:5},{w:"بِأَشْيَاعِهِم",g:5},{w:"بِأَعْدَائِكُم",g:5},{w:"بِأَفْوَاهِهِم",g:5},{w:"بِأَمْوَالِكُمْ",g:5},{w:"بِأَيْدِيهِم",g:5},{w:"بِإِيمَانِهِنَّ",g:5},{w:"بِاتِّخَاذِكُم",g:5}
+    ];
+
+    const POSITIVE_WORDS = ["رائع يا ملاك!", "نجمة متألقة!", "عمل ممتاز!", "قوة الأميرات!", "مذهل!", "أنتِ ذكية جداً!"];
+
+    function normalizeArabic(text) {
+        if(!text) return "";
+        let n = text.replace(/[\u064B-\u065F\u0670]/g, '').trim();
+        n = n.replace(/[أإآ]/g, 'ا'); // Simplify Alef variations for younger kids
+        return n;
+    }
+
+    let audioCtx;
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function speak(text) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ar-SA'; u.rate = 0.8;
+        window.speechSynthesis.speak(u);
+    }
+
+    function playTone(freq, type) {
+        if (!audioCtx) initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    let sessionWords = [], currentIndex = 0, wrongAnswers = [], score = 0, currentMode = 'test', practiceReps = 0;
+
+    function toggleKeyboard() { document.getElementById('keyboard-container').classList.toggle('hidden'); }
+    function typeChar(char) {
+        const input = document.getElementById('user-input');
+        if (char === 'backspace') input.value = input.value.slice(0, -1);
+        else if (char === 'space') input.value += ' ';
+        else input.value += char;
+        input.focus();
+    }
+
+    function startGame(mode) {
+        currentMode = mode; currentIndex = 0; score = 0; practiceReps = 0; wrongAnswers = []; initAudio();
+        
+        document.getElementById('mode-label').classList.add('hidden');
+        document.getElementById('target-word-display').classList.add('hidden');
+        
+        if (mode === 'drill') {
+            document.getElementById('mode-label').classList.remove('hidden');
+            let drillPool = [];
+            wrongAnswers.forEach(item => { drillPool.push(item, item, item); });
+            drillPool.sort(() => Math.random() - 0.5);
+            sessionWords = drillPool; wrongAnswers = [];
+        } else {
+            const grade = parseInt(document.getElementById('grade-select').value);
+            const limit = parseInt(document.getElementById('count-select').value);
+            let pool = WORD_DATA.filter(w => w.g === grade);
+            if (pool.length === 0) return alert("لا توجد كلمات متاحة لهذا المستوى بعد.");
+
+            pool.sort(() => Math.random() - 0.5);
+            sessionWords = pool.slice(0, limit);
+            
+            if (mode === 'practice') {
+                 document.getElementById('mode-label').classList.remove('hidden');
+                 document.getElementById('target-word-display').classList.remove('hidden');
+            }
+        }
+        
+        document.getElementById('score-display').innerText = "0";
+        setupProgressGrid(); switchScreen('game-screen'); setTimeout(loadWord, 500);
+    }
+    
+    function startDrillMode() {
+        currentMode = 'drill';
+        let drillPool = [];
+        wrongAnswers.forEach(item => { drillPool.push(item, item, item); });
+        drillPool.sort(() => Math.random() - 0.5); sessionWords = drillPool;
+        currentIndex = 0; score = 0; practiceReps = 0; wrongAnswers = []; initAudio();
+        document.getElementById('mode-label').classList.remove('hidden');
+        document.getElementById('target-word-display').classList.add('hidden');
+        document.getElementById('score-display').innerText = "0";
+        setupProgressGrid(); switchScreen('game-screen'); setTimeout(loadWord, 500);
+    }
+
+    function setupProgressGrid() {
+        const grid = document.getElementById('progress-grid'); grid.innerHTML = '';
+        sessionWords.forEach((_, idx) => {
+            const circle = document.createElement('div'); circle.className = 'prog-circle'; circle.id = 'circle-' + idx;
+            grid.appendChild(circle);
+        });
+    }
+
+    function updateProgress(index, status) {
+        const circle = document.getElementById('circle-' + index);
+        if (circle) { circle.classList.remove('active', 'correct', 'wrong'); circle.classList.add(status); }
+    }
+
+    function loadWord() {
+        document.getElementById('user-input').value = ''; document.getElementById('user-input').focus();
+        document.getElementById('current-count').innerText = currentIndex + 1;
+        document.getElementById('feedback-area').innerText = "";
+        updateProgress(currentIndex, 'active');
+        
+        if (currentMode === 'practice') {
+             document.getElementById('target-word-display').innerText = sessionWords[currentIndex].w;
+             document.getElementById('feedback-area').innerText = "انسخي الكلمة ٣ مرات!"; practiceReps = 0;
+        }
+        speak(sessionWords[currentIndex].w);
+    }
+
+    function speakCurrentWord() { speak(sessionWords[currentIndex].w); }
+
+    function submitWord() {
+        const inputRaw = document.getElementById('user-input').value.trim();
+        const targetRaw = sessionWords[currentIndex].w;
+        const inputNormal = normalizeArabic(inputRaw);
+        const targetNormal = normalizeArabic(targetRaw);
+        const feedback = document.getElementById('feedback-area');
+
+        if (inputNormal === targetNormal && inputNormal.length > 0) {
+            if (currentMode === 'practice') {
+                practiceReps++; playTone(600, 'sine');
+                document.getElementById('user-input').value = ''; document.getElementById('user-input').focus();
+                
+                const inputEl = document.getElementById('user-input');
+                inputEl.classList.remove('shake'); inputEl.classList.add('pop');
+                setTimeout(() => inputEl.classList.remove('pop'), 300);
+
+                if (practiceReps < 3) {
+                    feedback.innerText = `أحسنتِ! اكتبيها ${3 - practiceReps} مرة أخرى.`;
+                    feedback.style.color = "var(--primary)"; return; 
+                } else {
+                    score++; document.getElementById('score-display').innerText = score;
+                    updateProgress(currentIndex, 'correct');
+                    feedback.innerText = "ممتاز! الكلمة التالية!"; feedback.style.color = "var(--success)";
+                }
+            } else {
+                score++; document.getElementById('score-display').innerText = score;
+                playTone(600, 'sine'); updateProgress(currentIndex, 'correct');
+                feedback.innerText = POSITIVE_WORDS[Math.floor(Math.random() * POSITIVE_WORDS.length)];
+                feedback.style.color = "var(--success)";
+                
+                const inputEl = document.getElementById('user-input');
+                inputEl.classList.remove('shake'); inputEl.classList.add('pop');
+                setTimeout(() => inputEl.classList.remove('pop'), 300);
+            }
+        } else {
+            playTone(150, 'sawtooth');
+            if (currentMode === 'practice') {
+                feedback.innerText = "انظري للكلمة وحاولي مجدداً."; feedback.style.color = "var(--error)"; return;
+            } else {
+                feedback.innerText = "حاولي مرة أخرى لاحقاً!"; feedback.style.color = "var(--error)";
+                wrongAnswers.push({ w: targetRaw, g: sessionWords[currentIndex].g, attempt: inputRaw });
+                updateProgress(currentIndex, 'wrong');
+            }
+            const inputEl = document.getElementById('user-input');
+            inputEl.classList.add('shake'); setTimeout(() => inputEl.classList.remove('shake'), 300);
+        }
+
+        currentIndex++;
+        if (currentIndex < sessionWords.length) setTimeout(loadWord, 1500);
+        else setTimeout(showResults, 1500);
+    }
+
+    function showResults() {
+        document.getElementById('final-score').innerText = score + " / " + sessionWords.length;
+        const list = document.getElementById('mistake-list'); list.innerHTML = '';
+        const perfectMsg = document.getElementById('perfect-message');
+        const mistakeArea = document.getElementById('mistake-area');
+
+        if (currentMode === 'practice') {
+            perfectMsg.classList.remove('hidden'); perfectMsg.innerText = "🌟 تدريب رائع! 🌟"; mistakeArea.classList.add('hidden');
+            playTone(600, 'sine'); setTimeout(() => playTone(800, 'sine'), 200);
+        } else if (wrongAnswers.length === 0) {
+            perfectMsg.classList.remove('hidden'); perfectMsg.innerText = "🌟 علامة كاملة! أنتِ ملكة! 🌟"; mistakeArea.classList.add('hidden');
+            playTone(600, 'sine'); setTimeout(() => playTone(800, 'sine'), 200);
+        } else {
+            perfectMsg.classList.add('hidden'); mistakeArea.classList.remove('hidden');
+            const uniqueMap = new Map();
+            wrongAnswers.forEach(item => { if(!uniqueMap.has(item.w)) uniqueMap.set(item.w, item); });
+            [...uniqueMap.values()].forEach(err => {
+                const li = document.createElement('li'); li.className = 'result-item';
+                li.innerHTML = `<span style="color:var(--primary); font-weight:bold;">${err.w}</span><span style="color:#aaa; text-decoration:line-through">${err.attempt || "..."}</span>`;
+                list.appendChild(li);
+            });
+        }
+        switchScreen('result-screen');
+    }
+
+    function resetGame() { switchScreen('start-screen'); }
+    function switchScreen(id) {
+        ['start-screen', 'game-screen', 'result-screen'].forEach(s => document.getElementById(s).classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+    document.getElementById('user-input').addEventListener("keypress", function(event) { if (event.key === "Enter") submitWord(); });
+</script>
+</body>
+</html>
